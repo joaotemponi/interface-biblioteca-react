@@ -1,11 +1,11 @@
 import { JSX, useState, useEffect } from "react";
+import estilo from './FormEmprestimo.module.css';
 import AlunoDTO from "../../../interfaces/AlunoInterface";
-import LivroDTO from "../../../interfaces/LivroInterface";
 import AlunoRequests from "../../../fetch/AlunoRequests";
+import LivroDTO from "../../../interfaces/LivroInterface";
 import LivroRequests from "../../../fetch/LivroRequests";
 import { STATUS_EMPRESTIMO } from "../../../appConfig";
 import EmprestimoRequests from "../../../fetch/EmprestimoRequests";
-import estilo from './FormEmprestimo.module.css';
 
 function FormEmprestimo(): JSX.Element {
     const [statusEmprestimo, setStatusEmprestimo] = useState<string[]>([]);
@@ -19,106 +19,81 @@ function FormEmprestimo(): JSX.Element {
         statusEmprestimo: ''
     });
 
-    // busca a lista de alunos e livros ao carregar o formulário
     useEffect(() => {
-        /**
-         * Busca a lista de alunos no servidor para preencher as opções do usuário
-         */
+        /* Função para buscar informações dos alunos */
         const fetchAlunos = async () => {
             try {
-                const alunos: AlunoDTO | AlunoDTO[] | null = await AlunoRequests.listarAlunos();
+                const alunos: AlunoDTO[] | AlunoDTO | null = await AlunoRequests.listarAlunos();
                 setAlunos(alunos ? (Array.isArray(alunos) ? alunos : [alunos]) : []);
             } catch (error) {
                 console.error(`Erro ao recuperar lista de alunos. ${error}`);
-                alert('Erro ao recuperar lista de alunos.');
+                alert("Erro ao recuperar lista de alunos");
             }
-        };
+        }
 
-        /**
-         * Busca a lista de livros no servidor para preencher as opções do usuário
-         */
         const fetchLivros = async () => {
             try {
-                const livros: LivroDTO | LivroDTO[] | null = await LivroRequests.listarLivros();
+                const livros: LivroDTO[] | LivroDTO | null = await LivroRequests.listarLivros();
                 setLivros(livros ? (Array.isArray(livros) ? livros : [livros]) : []);
             } catch (error) {
-                console.error(`Erro ao recuperar lista de livros. ${error}`);
-                alert('Erro ao recuperar lista de livros');
+                console.error(`Erro ao recuperar lista de livros.${error}`);
+                alert("Erro ao recuperar lista de livros");
             }
         }
 
         fetchAlunos();
         fetchLivros();
-        setStatusEmprestimo(Object.values(STATUS_EMPRESTIMO))
+        setStatusEmprestimo(Object.values(STATUS_EMPRESTIMO));
     }, []);
 
-    useEffect(() => {
-        if (formData.dataEmprestimo && !formData.dataDevolucao) {
-            const dataEmprestimo = new Date(formData.dataEmprestimo);
-            const sugestaoDevolucao = new Date(dataEmprestimo);
-            sugestaoDevolucao.setDate(dataEmprestimo.getDate() + 7);
-
-            const dataFormatada = sugestaoDevolucao.toISOString().slice(0, 10);
-
-            setFormData(prev => ({
-                ...prev,
-                dataDevolucao: dataFormatada
-            }));
-        }
-    }, [formData.dataEmprestimo]);
-
     /**
-     * Atualiza o valor do input
-     * @param {*} e evento de atualização
+     * Função para enviar o formulário
      */
+    const handleSubmit = async (formData: {
+        idAluno: number, idLivro: number, dataEmprestimo: string, dataDevolucao: string,
+        statusEmprestimo: string
+    }) => {
+        if(new Date(formData.dataDevolucao) <= new Date(formData.dataEmprestimo)) {
+            alert("A data de devolução não deve ser anterior à data de empréstimo.");
+            return;
+        }
+
+        const resposta = await EmprestimoRequests.enviaFormularioEmprestimo(formData);
+        resposta ?
+            alert("Empréstimo cadastrado com sucesso!") :
+            alert("Erro ao cadastrar o empréstimo")
+    }
+
     const handleChange = (e: any) => {
         const { name, value } = e.target;
         setFormData(prevState => ({
             ...prevState,
             [name]: value
         }));
-    };
-
-    /**
-     * Sumete o formulário à API
-     * @param formData Dados preenchidos pelo usuário
-     * @returns 
-     */
-    const handleSubmit = async (formData: { idAluno: number, idLivro: number, dataEmprestimo: string, dataDevolucao: string, statusEmprestimo: string }) => {
-        if (new Date(formData.dataDevolucao) <= new Date(formData.dataEmprestimo)) {
-            alert('A data de devolução deve ser posterior à data de empréstimo.');
-            return;
-        }
-
-        const resposta = await EmprestimoRequests.enviaFormularioEmprestimo(formData);
-        resposta
-            ? alert('Empréstimo cadastrado com sucesso')
-            : alert('Erro ao cadastrar empréstimo');
-    };
+    }
 
     return (
         <section className={estilo['sec-form-emprestimo']}>
             <h1>Cadastro de Empréstimo</h1>
+
             <form action="" method="post"
-                onSubmit={(e) => { e.preventDefault(); handleSubmit(formData); }}
-                className={estilo['form-emprestimo']}>
+                className={estilo['form-emprestimo']}
+                onSubmit={(e) => { e.preventDefault(); handleSubmit(formData) }}>
 
-                <div className={estilo['input-group']}>
-
-                </div>
-
+                {/* SELECT e OPTIONS */}
                 <label htmlFor="">
                     Aluno
-                    <select
+                    <select 
                         value={formData.idAluno}
                         onChange={handleChange}
                         name="idAluno"
                         required
-                    >
-                        <option value="">Selecione o Aluno</option>
+                        >
+                        {/* Montando as OPTIONS */}
+                        <option value="">Selecione o aluno</option>
                         {alunos.map(aluno => (
                             <option key={aluno.idAluno} value={aluno.idAluno}>
-                                {aluno.nome} {aluno.sobrenome}
+                                {aluno.nome} {aluno.sobrenome} {aluno.ra}
                             </option>
                         ))}
                     </select>
@@ -126,13 +101,12 @@ function FormEmprestimo(): JSX.Element {
 
                 <label htmlFor="">
                     Livro
-                    <select
+                    <select 
                         value={formData.idLivro}
                         onChange={handleChange}
                         name="idLivro"
-                        required
-                    >
-                        <option value="">Selecione o Livro</option>
+                        required>
+                        <option value="">Selecione o livro</option>
                         {livros.map(livro => (
                             <option key={livro.idLivro} value={livro.idLivro}>
                                 {livro.titulo}
@@ -145,45 +119,35 @@ function FormEmprestimo(): JSX.Element {
                     Data do empréstimo
                     <input
                         type="date"
-                        value={formData.dataEmprestimo.slice(0, 10)}
                         name="dataEmprestimo"
                         id="dataEmprestimo"
+                        value={formData.dataEmprestimo}
                         onChange={handleChange}
-                    />
+                        required />
                 </label>
 
                 <label htmlFor="">
-                    Data de devolução
+                    Data da devolução
                     <input
                         type="date"
-                        value={
-                            formData.dataEmprestimo
-                                ? new Date(
-                                    new Date(formData.dataEmprestimo).setDate(
-                                        new Date(formData.dataEmprestimo).getDate() + 7
-                                    )
-                                )
-                                    .toISOString()
-                                    .slice(0, 10)
-                                : ''
-                        }
                         name="dataDevolucao"
                         id="dataDevolucao"
-                        readOnly
-                    />
+                        value={formData.dataDevolucao}
+                        onChange={handleChange}
+                        required />
                 </label>
 
                 <label htmlFor="">
                     Status do empréstimo
-                    <select
+                    <select 
                         value={formData.statusEmprestimo}
                         onChange={handleChange}
                         name="statusEmprestimo"
                         required
                     >
-                        <option value="">Selecione o Status do Empréstimo</option>
-                        {statusEmprestimo.map((status, idx) => (
-                            <option key={idx} value={status}>
+                        <option value="">Selecione o status do empréstimo</option>
+                        {statusEmprestimo.map((status, id) => (
+                            <option key={id} value={status}>
                                 {status}
                             </option>
                         ))}

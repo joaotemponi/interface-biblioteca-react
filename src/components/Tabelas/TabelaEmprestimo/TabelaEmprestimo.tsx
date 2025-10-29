@@ -1,6 +1,5 @@
 // Importa os hooks e componentes necessários
 import { JSX, useEffect, useState } from 'react'; // Hooks do React para trabalhar com estado e efeitos colaterais
-import { APP_ROUTES } from '../../../appConfig';
 
 // Importa os componentes da biblioteca PrimeReact
 import { DataTable } from 'primereact/datatable'; // Componente de tabela da biblioteca PrimeReact
@@ -12,6 +11,7 @@ import EmprestimoRequests from '../../../fetch/EmprestimoRequests'; // Importa a
 // Importa o arquivo CSS com estilos específicos para este componente
 import estilo from './TabelaEmprestimo.module.css'; // Importa os estilos específicos para este componente
 import EmprestimoDTO from '../../../interfaces/EmprestimoInterface';
+import { APP_ROUTES } from '../../../appConfig';
 
 function TabelaEmprestimo(): JSX.Element {
     // Define o estado local para armazenar os dados dos empréstimos
@@ -33,10 +33,30 @@ function TabelaEmprestimo(): JSX.Element {
         fetchEmprestimos(); // Executa a função de busca
     }, []); // Array vazio indica que esse efeito será executado apenas uma vez (componenteDidMount)
 
+    const deletar = async (emprestimo: EmprestimoDTO) => {
+        const confirmar = window.confirm(`Deseja mesmo deletar empréstimo?`);
+
+        if (confirmar && typeof emprestimo.idEmprestimo === 'number') {
+            const removido = await EmprestimoRequests.removerEmprestimo(emprestimo.idEmprestimo);
+            (removido) ?
+                window.location.reload() :
+                alert('Erro ao remover empréstimo.')
+        } else if (confirmar) {
+            alert('ID do empréstimo inválido');
+        }
+    }
+
     return (
         <main>
             {/* Título da tabela com classe personalizada */}
             <h1 className={estilo['header-tabela-emprestimo']}>Lista de Empréstimos</h1>
+            <a
+                href={APP_ROUTES.ROUTE_CADASTRO_EMPRESTIMO}
+                className={estilo['anc-pag-cadastro']}
+            >
+                CADASTRAR EMPRÉSTIMO
+            </a>
+
             <a
                 href={APP_ROUTES.ROUTE_CADASTRO_EMPRESTIMO}
                 className={estilo['anc-pag-cadastro']}
@@ -55,15 +75,19 @@ function TabelaEmprestimo(): JSX.Element {
                 currentPageReportTemplate="{first} de {last} total {totalRecords}" // Template do relatório da página
                 className={estilo['data-table']} // Classe CSS personalizada
             >
-                {/* Colunas da tabela, baseadas nos campos dos objetos de empréstimo */}
-                <Column field="aluno.nome" header="Aluno" headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)'}} style={{ width: '10%', color: 'var(--font-color)' }} /> {/* Nome do aluno */}
+                <Column
+                    header="Aluno"
+                    headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)' }}
+                    style={{ width: '15%', color: 'var(--font-color)' }}
+                    body={(rowData) => `${rowData.aluno.nome} ${rowData.aluno.sobrenome}`}
+                />{/* Nome do aluno */}
                 <Column field="livro.titulo" header="Livro" headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)'}} style={{ color: 'var(--font-color)' }}/> {/* Título do livro */}
 
                 {/* Coluna personalizada para exibir a data do empréstimo formatada */}
                 <Column
                     field="dataEmprestimo"
                     header="Data do emprétimo"
-                    headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)'}}
+                    headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)' }}
                     style={{ width: '15%', color: 'var(--font-color)' }}
                     body={(rowData) => {
                         const data = new Date(rowData.dataEmprestimo); // Converte a string de data em objeto Date
@@ -78,7 +102,7 @@ function TabelaEmprestimo(): JSX.Element {
                 <Column
                     field="dataDevolucao"
                     header="Data de devolução"
-                    headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)'}}
+                    headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)' }}
                     style={{ width: '15%', color: 'var(--font-color)' }}
                     body={(rowData) => {
                         const data = new Date(rowData.dataDevolucao); // Converte a string de data em objeto Date
@@ -90,7 +114,30 @@ function TabelaEmprestimo(): JSX.Element {
                 />
 
                 {/* Coluna com o status do empréstimo (ex: "pendente", "devolvido") */}
-                <Column field="statusEmprestimo" header="Status do empréstimo" headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)'}} style={{ width: '15%', color: 'var(--font-color)' }} />
+                <Column field="statusEmprestimo" header="Status do empréstimo" headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)' }} style={{ width: '15%', color: 'var(--font-color)' }} />
+
+                <Column
+                    field='idEmprestimo'
+                    header='Ação'
+                    headerStyle={{ backgroundColor: 'var(--cor-primaria)', color: 'var(--font-color)' }}
+                    style={{ width: '15%', color: 'var(--font-color)' }}
+                    body={(rowdata) => (
+                        <>
+                            <button
+                                style={{ width: '100%' }}
+                                onClick={() => alert(`Atualizar ${rowdata.idEmprestimo}`)}
+                            >
+                                Atualizar
+                            </button>
+                            <button
+                                style={{ width: '100%' }}
+                                onClick={() => deletar(rowdata)}
+                            >
+                                Deletar
+                            </button>
+                        </>
+                    )}
+                />
             </DataTable>
         </main>
     );

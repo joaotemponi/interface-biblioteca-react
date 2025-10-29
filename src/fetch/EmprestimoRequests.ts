@@ -60,30 +60,27 @@ class EmprestimoRequests {
         }
     }
 
-    /**
-     * Envia os dados do formulário de empréstimo para a API
-     * @param formEmprestimo Objeto com os valores do formulário
-     * @returns **true** se cadastro com sucesso, **false** se falha
-     */
-    async enviaFormularioEmprestimo(formEmprestimo: object): Promise<boolean> {
-        const token = localStorage.getItem('token'); // recupera o token do localStorage
+    async enviaFormularioEmprestimo(formData: object): Promise<boolean> {
+        const token = localStorage.getItem("token");
         try {
-            const respostaAPI = await fetch(`${this.serverURL}${this.routeCadastraEmprestimo}`, {
-                method: 'POST',
-                headers: {
-                    'Content-type': 'application/json',
-                    'x-access-token': `${token}`
-                },
-                body: JSON.stringify(formEmprestimo)
-            });
+            const respostaAPI = await fetch(`${this.serverURL}${this.routeCadastraEmprestimo}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-type': 'application/json',
+                        'x-access-token': `${token}`
+                    },
+                    body: JSON.stringify(formData)
+                }
+            );
 
             if(!respostaAPI.ok) {
-                throw new Error('Erro ao fazer requisiççao com o servidor.');
+                throw new Error("Erro ao fazer a requisição com o servidor.");
             }
 
             return true;
         } catch (error) {
-            console.error(`Erro ao enviar formulário. ${error}`);
+            console.error(`Erro ao enviar o formulário. ${error}`);
             return false;
         }
     }
